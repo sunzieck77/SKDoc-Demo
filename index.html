@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเอกสารโครงการ - โรงเรียนสกลวิทยา</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#F5275E',
+                        primaryHover: '#D41B4B',
+                        primaryLight: '#FCE9ED',
+                    },
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F5275E; 
+        }
+
+        /* Glassmorphism for Modal */
+        .glass-modal {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Iframe loader */
+        .iframe-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .iframe-loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+        }
+        .loader-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #F5275E;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* List Item Hover */
+        .list-item-hover:hover {
+            background-color: #fff1f4;
+        }
+
+        /* Accordion transition */
+        .category-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .category-content.open {
+            max-height: 2000px; /* Large enough value */
+            transition: max-height 0.5s ease-in;
+        }
+        .chevron-icon {
+            transition: transform 0.3s ease;
+        }
+        .chevron-icon.rotate {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- LOGIN SECTION -->
+    <div id="loginSection" class="fixed inset-0 bg-white z-50 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border border-gray-100 text-center fade-in">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSALx--APIlNcrPDzl7sIWS_1Pv_ThBQ2ooQg&s" alt="โลโก้โรงเรียนสกลวิทยา" class="w-32 h-32 mx-auto mb-6 rounded-full object-cover border-4 border-primaryLight shadow-sm">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">ยินดีต้อนรับ</h1>
+            <p class="text-gray-500 mb-8">ระบบเอกสารโครงการ โรงเรียนสกลวิทยา</p>
+            
+            <div class="relative mb-6">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-lock text-gray-400"></i>
+                </div>
+                <input type="password" id="passwordInput" placeholder="กรุณาใส่รหัสผ่านเพื่อเข้าใช้งาน" 
+                    class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primaryLight outline-none transition-all duration-200"
+                    onkeypress="handleKeyPress(event)">
+            </div>
+            
+            <p id="errorMsg" class="text-red-500 text-sm mb-4 hidden">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+            
+            <button onclick="checkPassword()" class="w-full bg-primary hover:bg-primaryHover text-white font-medium py-3 rounded-xl transition-colors duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                <span>เข้าสู่ระบบ</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN APP SECTION -->
+    <div id="appSection" class="hidden flex-col min-h-screen">
+        
+        <!-- Header / Navbar -->
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSALx--APIlNcrPDzl7sIWS_1Pv_ThBQ2ooQg&s" alt="Logo" class="w-12 h-12 rounded-full border border-gray-200">
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800 leading-tight">โรงเรียนสกลวิทยา</h1>
+                        <p class="text-sm text-primary font-medium">คลังเอกสารโครงการและแผนการสอน</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="text-gray-500 hover:text-primary transition-colors flex items-center gap-2 bg-gray-50 hover:bg-primaryLight px-4 py-2 rounded-lg">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                    <span class="hidden sm:inline">ออกจากระบบ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full" id="documentContainer">
+            <!-- Content will be injected here by Javascript -->
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-gray-200 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 py-6 text-center text-sm text-gray-500">
+                &copy; 2026 โรงเรียนสกลวิทยา. สงวนลิขสิทธิ์. ระบบจัดการเอกสารภายใน.
+            </div>
+        </footer>
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div id="previewModal" class="fixed inset-0 z-50 glass-modal hidden flex items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white w-full max-w-6xl h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="modalContent">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <span id="modalIcon" class="text-2xl"></span>
+                    <h3 id="modalTitle" class="text-lg font-semibold text-gray-800 truncate">ชื่อไฟล์.pdf</h3>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 pl-4">
+                    <a id="modalDownloadBtn" href="#" class="bg-primary hover:bg-primaryHover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">ดาวน์โหลด</span>
+                    </a>
+                    <button onclick="closePreview()" class="text-gray-400 hover:text-gray-700 bg-gray-200 hover:bg-gray-300 w-10 h-10 rounded-full flex items-center justify-center transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body (Iframe) -->
+            <div class="flex-grow bg-gray-100 relative iframe-container">
+                <div class="iframe-loader">
+                    <div class="loader-spinner mb-2 mx-auto"></div>
+                    <p class="text-gray-500 text-sm font-medium">กำลังโหลดเอกสาร...</p>
+                </div>
+                <iframe id="previewIframe" src="" class="w-full h-full border-0 absolute inset-0" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Javascript Logic -->
+    <script>
+        // Data Structure for Documents
+        const documentCategories = [
+            {
+                id: "cat1",
+                title: "1. หมวดหมู่ ตัวอย่างเอกสารโครงการ PDF / ภาพ",
+                description: "เอกสารอ้างอิง ตัวอย่างแผนผัง และข้อตกลงต่างๆ ในรูปแบบ PDF และภาพ",
+                files: [
+                    { name: "แผนผังโครงสร้าง 4 ฝ่าย.jpg", id: "1pZ4bEy5E7AhwmV2TxqojKKMRQAjBBuK1", ext: "jpg" },
+                    { name: "เลขกลุ่มงาน ปี ๖๙.pdf", id: "1f7TmdQp8riV93uXBMxPlKcTSYUibNAVO", ext: "pdf" },
+                    { name: "โครงการ + กิจกรรม (งบโรงเรียน).pdf", id: "1TYbYJV-x-Cfka7RYP6sSuNezqQjNJK10", ext: "pdf" },
+                    { name: "โครงการ + กิจกรรม (งบรัฐบาล).pdf", id: "1_K5y-vPftXGSEdZt4rU7pgGKGn8tni5q", ext: "pdf" },
+                    { name: "โครงการไม่มีตัวกิจกรรม (งบรัฐบาล).pdf", id: "1BzfOsvKDOx0KW7TPYi0kH1F6o1sWh49x", ext: "pdf" },
+                    { name: "ใบเสร็จประเภทต่าง ๆ.pdf", id: "1JBS-01lgNL4-JLSpndJS_mHxf9_TfTD9", ext: "pdf" },
+                    { name: "ข้อตกลงเล่มโครงการ.pdf", id: "1cBx_S0Iqv_5SBOtjMvaz-de3PXwCZ4Ox", ext: "pdf" },
+                    { name: "ตารางแบบประเมิน (ใช้สำหรับสรุปโครงการ).xlsx", id: "1xDNC69YLFkL36vAso2Fz2lAwoNL_lCCm", ext: "xlsx" }
+                ]
+            },
+            {
+                id: "cat2",
+                title: "2. หมวดหมู่ แบบฟอร์มเอกสารโครงการ",
+                description: "ไฟล์เอกสารต้นฉบับ (Word) ที่สามารถดาวน์โหลดไปแก้ไขได้",
+                files: [
+                    { name: "แบบฟอร์มกาารจัดกิจกรรม ปี ๖๙.docx", id: "1ENoQV2e3Kp_-1dN4WRofVmbyJreXYT2h", ext: "docx" },
+                    { name: "แบบฟอร์มตัวอย่างโครงการ ปี ๖๙.docx", id: "18iH1zKF2FRMl8jZKLteJNBug7p1NnXP6", ext: "docx" },
+                    { name: "แบบฟอร์มสรุปกิจกรรม ปี ๖๙.docx", id: "1G9MXEHendie0tqKjMXOwf-PqtrnAeXsM", ext: "docx" },
+                    { name: "หน้าปกโครงการงบรัฐบาล.docx", id: "1mW7T7_mANlLIbyiJse_5mSc8O-kxH74z", ext: "docx" },
+                    { name: "หน้าปกโครงการงบโรงเรียน.docx", id: "1IN6jgoQ51VEx2kAqRxVkZB-RDLwlUC9B", ext: "docx" }
+                ]
+            },
+            {
+                id: "cat3",
+                title: "3. หมวดหมู่ แบบฟอร์มแผนการสอน",
+                description: "ตัวอย่างและแบบฟอร์มสำหรับการจัดทำแผนการสอน",
+                files: [
+                    { name: "ตัวอย่างแผนการสอน ๖๙.docx", id: "18Q8xJgF0WXfdSFHc8UAjMzp1IeTyci74", ext: "docx" },
+                    { name: "ตัวอย่างแผนการสอน ๖๙.pdf", id: "1hxICXsRXS01e6afPMTE7Qy1HeTcIYRNR", ext: "pdf" }
+                ]
+            }
+        ];
+
+        // Utility: Get Icon and Color based on extension
+        function getFileStyle(ext) {
+            const types = {
+                'pdf':  { icon: 'fa-file-pdf', color: 'text-red-500', bg: 'bg-red-50' },
+                'docx': { icon: 'fa-file-word', color: 'text-blue-600', bg: 'bg-blue-50' },
+                'xlsx': { icon: 'fa-file-excel', color: 'text-green-600', bg: 'bg-green-50' },
+                'jpg':  { icon: 'fa-file-image', color: 'text-purple-500', bg: 'bg-purple-50' },
+                'default': { icon: 'fa-file-alt', color: 'text-gray-500', bg: 'bg-gray-50' }
+            };
+            return types[ext] || types['default'];
+        }
+
+        // Toggle Accordion
+        function toggleCategory(categoryId) {
+            const content = document.getElementById(`content-${categoryId}`);
+            const chevron = document.getElementById(`chevron-${categoryId}`);
+            
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                chevron.classList.remove('rotate');
+            } else {
+                content.classList.add('open');
+                chevron.classList.add('rotate');
+            }
+        }
+
+        // Generate HTML Content in ACCORDION LIST format
+        function renderDocuments() {
+            const container = document.getElementById('documentContainer');
+            let html = '';
+
+            documentCategories.forEach((category, idx) => {
+                // Default first one to be open
+                const isOpen = idx === 0 ? 'open' : '';
+                const isRotated = idx === 0 ? 'rotate' : '';
+
+                html += `
+                    <div class="mb-4 fade-in">
+                        <!-- Accordion Header -->
+                        <button onclick="toggleCategory('${category.id}')" 
+                                class="w-full flex items-center justify-between p-5 bg-white rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-all duration-200 text-left">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-primaryLight flex items-center justify-center">
+                                    <i class="fa-solid fa-folder-open text-primary"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-bold text-gray-800">${category.title}</h2>
+                                    <p class="text-xs text-gray-400 mt-0.5">${category.files.length} รายการเอกสาร</p>
+                                </div>
+                            </div>
+                            <i id="chevron-${category.id}" class="fa-solid fa-chevron-down text-gray-400 chevron-icon ${isRotated}"></i>
+                        </button>
+                        
+                        <!-- Accordion Content -->
+                        <div id="content-${category.id}" class="category-content ${isOpen}">
+                            <div class="pt-3 pb-2 px-1">
+                                <div class="bg-primaryLight/30 px-4 py-2 rounded-lg mb-3">
+                                    <p class="text-sm text-gray-600 italic">คำอธิบาย: ${category.description}</p>
+                                </div>
+                                <div class="bg-white rounded-xl shadow-inner border border-gray-100 overflow-hidden">
+                                    <ul class="divide-y divide-gray-100">
+                `;
+
+                category.files.forEach((file) => {
+                    const style = getFileStyle(file.ext);
+                    const downloadUrl = `https://drive.google.com/uc?export=download&id=${file.id}`;
+                    
+                    html += `
+                        <li class="list-item-hover transition-colors duration-200">
+                            <div class="px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex items-center gap-4 flex-grow min-w-0">
+                                    <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${style.bg}">
+                                        <i class="fa-solid ${style.icon} text-xl ${style.color}"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h4 class="text-sm font-medium text-gray-900 truncate" title="${file.name}">
+                                            ${file.name}
+                                        </h4>
+                                        <div class="flex items-center gap-2 mt-0.5">
+                                            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${style.bg} ${style.color}">
+                                                ${file.ext}
+                                            </span>
+                                            <span class="text-xs text-gray-400">โรงเรียนสกลวิทยา</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button onclick="openPreview('${file.id}', '${file.name}', '${file.ext}', '${downloadUrl}')" 
+                                            class="p-2 text-gray-400 hover:text-primary hover:bg-primaryLight rounded-lg transition-all flex items-center gap-2 text-sm">
+                                        <i class="fa-regular fa-eye"></i>
+                                        <span class="sm:hidden">ดูตัวอย่าง</span>
+                                    </button>
+                                    <a href="${downloadUrl}" 
+                                       class="bg-gray-50 hover:bg-primary text-gray-700 hover:text-white px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2">
+                                        <i class="fa-solid fa-download"></i>
+                                        ดาวน์โหลด
+                                    </a>
+                                </div>
+                            </div>
+                        </li>
+                    `;
+                });
+
+                html += `
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Authentication Logic
+        const correctPassword = "sktc2026";
+
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const errorMsg = document.getElementById('errorMsg');
+            
+            if(input === correctPassword) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('appSection').style.display = 'flex';
+                document.getElementById('passwordInput').value = '';
+                errorMsg.classList.add('hidden');
+                sessionStorage.setItem('sktc_auth', 'true');
+                renderDocuments();
+            } else {
+                errorMsg.classList.remove('hidden');
+                document.getElementById('passwordInput').classList.add('border-red-500');
+                const loginBox = document.querySelector('#loginSection > div');
+                loginBox.style.transform = 'translateX(-10px)';
+                setTimeout(() => loginBox.style.transform = 'translateX(10px)', 100);
+                setTimeout(() => loginBox.style.transform = 'translateX(-10px)', 200);
+                setTimeout(() => loginBox.style.transform = 'translateX(0)', 300);
+            }
+        }
+
+        function handleKeyPress(e) {
+            if(e.key === 'Enter') checkPassword();
+        }
+
+        function logout() {
+            sessionStorage.removeItem('sktc_auth');
+            document.getElementById('appSection').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'flex';
+        }
+
+        window.onload = () => {
+            if(sessionStorage.getItem('sktc_auth') === 'true') {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('appSection').style.display = 'flex';
+                renderDocuments();
+            }
+        };
+
+        // Preview Modal Logic
+        function openPreview(id, name, ext, downloadUrl) {
+            const modal = document.getElementById('previewModal');
+            const modalContent = document.getElementById('modalContent');
+            const iframe = document.getElementById('previewIframe');
+            const title = document.getElementById('modalTitle');
+            const icon = document.getElementById('modalIcon');
+            const downloadBtn = document.getElementById('modalDownloadBtn');
+            
+            const style = getFileStyle(ext);
+            icon.className = `fa-solid ${style.icon} ${style.color} text-2xl`;
+            title.textContent = name;
+            downloadBtn.href = downloadUrl;
+            
+            iframe.src = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                iframe.src = `https://drive.google.com/file/d/${id}/preview`;
+            }, 50);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePreview() {
+            const modal = document.getElementById('previewModal');
+            const modalContent = document.getElementById('modalContent');
+            const iframe = document.getElementById('previewIframe');
+            modal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                iframe.src = '';
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        document.getElementById('previewModal').addEventListener('click', function(e) {
+            if (e.target === this) closePreview();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && !document.getElementById('previewModal').classList.contains('hidden')) closePreview();
+        });
+    </script>
+</body>
+</html>
